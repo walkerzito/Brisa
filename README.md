@@ -19,3 +19,7 @@ A configuração inicial registra BRISA_SIGNING_KEY nos segredos do GitHub Actio
 Para uma nova versão, aumente VERSION (exemplo 1.4.1), envie o commit para main e publique a tag correspondente (exemplo v1.4.1). O workflow gera pacotes e feeds separados para Apple Silicon e Intel e publica a release após os testes. Apenas criar um commit não distribui uma atualização.
 
 [Versões](https://github.com/walkerzito/Brisa/releases) · [Compilações](https://github.com/walkerzito/Brisa/actions) · [Sparkle](https://sparkle-project.org/)
+
+## Windows 10 e 11 (x64)
+
+[Baixar Brisa para Windows](https://github.com/walkerzito/Brisa/releases/download/windows-1.0.0/Brisa-Windows-x64.zip) · [Instruções e código](windows/README.md)

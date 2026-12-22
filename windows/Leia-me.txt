@@ -1,0 +1,11 @@
+BRISA   •   Windows 10 e 11 x64   •   Edição portátil 1.0
+
+1. Use Extrair tudo no ZIP. Mantenha o Brisa.exe junto da pasta runtime.
+2. Abra Brisa.exe. O aplicativo inclui o Python e usa o Microsoft Edge WebView2 Runtime. Caso falte o WebView2, use a opção Evergreen x64 no site da Microsoft
+https://developer.microsoft.com/microsoft-edge/webview2/
+3. Cole o token pessoal do LG ThinQ Brasil. Pode usar o mesmo token do Mac, se ainda for válido. Para gerar um, use o botão Gerar token na LG. No portal, escolha English e o país BR, com permissões para listar aparelhos, consultar estado e controlar dispositivos.
+4. Ao sair do painel ele se oculta. Clique no floco amarelo perto do relógio para voltar. Se estiver escondido, clique na seta dos ícones ocultos e arraste o floco para a barra de tarefas.
+5. Use +, − ou a barra para ajustar. Em •••, troque o aparelho, atualize a leitura ou saia da conta. Para encerrar o Brisa, clique no floco com o botão direito e escolha Encerrar Brisa.
+
+O app usa internet e o serviço da LG. O token é usado apenas na sessão. A edição Windows não usa GitHub nem tem atualização automática. Para remover o app, encerre e exclua a pasta extraída.
+O executável não tem certificado de editor. O Windows pode mostrar um aviso de editor desconhecido.
