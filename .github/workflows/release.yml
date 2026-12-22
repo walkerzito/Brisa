@@ -1,0 +1,49 @@
+name: Publicar Brisa
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        mac: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+          bash Instalar.command
+          .venv/bin/python teste_login.py
+          .venv/bin/python teste.py
+          ditto -c -k --keepParent dist/Brisa.app "Brisa-$(uname -m).zip"
+      - run: .venv/bin/python release.py sign
+        env:
+          BRISA_SIGNING_KEY: ${{ secrets.BRISA_SIGNING_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.mac }}
+          path: |
+            Brisa-*.zip
+            appcast-*.xml
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: |
+          test -s appcast-arm64.xml && test -s appcast-x86_64.xml || exit 1
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes Brisa-*.zip appcast-*.xml
+        env:
+          GH_TOKEN: ${{ github.token }}

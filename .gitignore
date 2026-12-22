@@ -1,0 +1,9 @@
+.venv/
+*.spec
+dist/
+build/
+__pycache__/
+.env*
+*.key
+*.pem
+.DS_Store

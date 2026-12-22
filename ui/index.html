@@ -1,0 +1,131 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Brisa</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff;font:13px -apple-system,BlinkMacSystemFont,Arial,sans-serif;color-scheme:dark;user-select:none}
+main{width:320px;height:160px;padding:14px;background:linear-gradient(125deg,#25295947,#191b3938);position:relative}
+[hidden]{display:none!important}button,input,select{color:inherit;background:#ffffff18;border:0;border-radius:8px;font:inherit;min-width:0;height:30px;padding:0 9px}
+button{cursor:pointer}button:hover{background:#ffffff33}button:active{transform:scale(.95)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #79bdff}
+h1{font-size:15px;line-height:20px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.25px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#panel{display:grid;grid-template-columns:110px 1fr;gap:15px;align-items:center;height:100%}
+#meter{height:110px;position:relative;text-align:center;font-variant-numeric:tabular-nums}
+#meter svg{width:100%;transform:rotate(135deg);fill:none;stroke:#ffffff25;stroke-width:8;stroke-linecap:round}
+#arc{stroke:#fbff38;transition:stroke-dasharray .15s}
+#value{position:absolute;top:32px;left:0;width:100%;font-weight:500;font-size:38px;letter-spacing:-1.7px}
+#value.small{font-size:30px;top:37px}
+#caption{position:absolute;bottom:10px;width:100%;font-size:11px;color:#ffffffb8}
+#controls{min-width:0}
+#room{color:#ffffffbd;font-size:12px;margin-top:1px}
+#more,#back{height:22px;background:none;color:#fffc;padding:0 3px}
+#actions{margin:13px 0 6px}
+#actions button{border-radius:50%;width:34px;height:34px;padding:0;display:grid;place-items:center;font-size:23px;font-weight:400}
+#power[aria-pressed=true]{background:#fbff38;color:#202134}
+#dial{width:100%;margin:0;height:22px;padding:0;accent-color:#fbff38;cursor:pointer;background:none}
+#account,#settings{display:grid;gap:9px}
+#account input{width:100%;user-select:text}input::placeholder{color:#ffffffb8}
+#login{background:#fbff38;color:#222639;font-weight:600}
+#account button,#settings button{font-size:12px}
+#note{position:absolute;inset:auto 8px 6px;z-index:3;background:#24253cfa;padding:6px 8px;border-radius:8px;font-size:11px;line-height:14px;text-align:center;cursor:pointer}
+#note:empty{display:none}
+.demo{background:linear-gradient(135deg,#171663,#3134a0 65%,#585ebf);height:100vh;display:grid;place-items:center}
+.demo main{background:linear-gradient(125deg,#171858af,#16164388);border-radius:17px;box-shadow:0 12px 30px #0005,inset 0 0 0 1px #ffffff4d}
+#dial{-webkit-appearance:none;appearance:none}
+#dial::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,#fbff38 var(--progress),#ffffff35 var(--progress))}
+#dial::-webkit-slider-thumb{-webkit-appearance:none;background:white;box-shadow:0 1px 4px #0004;height:12px;width:12px;border-radius:50%;margin-top:-4px}
+#dial:disabled{opacity:.45}
+</style>
+<main>
+<section id="account" hidden>
+<div class="row"><h1>Brisa</h1><span>LG ThinQ · Brasil</span></div>
+<input id="token" type="password" autocomplete="off" aria-label="Token pessoal da LG" placeholder="Cole seu token pessoal">
+<div class="row"><button id="portal">Gerar token na LG ↗</button><button id="login" disabled>Buscar aparelhos</button></div>
+</section>
+<section id="panel" hidden>
+<div id="meter"><svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="49" stroke-dasharray="231 308"/><circle id="arc" cx="55" cy="55" r="49"/></svg><div id="value"></div><div id="caption"></div></div>
+<div id="controls">
+<div class="row"><h1 id="name">Ar-condicionado</h1><button id="more" aria-label="Opções" title="Opções">•••</button></div>
+<div id="room"></div>
+<div id="actions" class="row">
+<button id="minus" aria-label="Diminuir temperatura">−</button>
+<button id="power" aria-label="Ligar ou desligar"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 1V10 M4 4.5A8.5 8.5 0 1 0 16 4.5"/></svg></button>
+<button id="plus" aria-label="Aumentar temperatura">+</button>
+</div>
+<input id="dial" type="range" aria-label="Temperatura em graus Celsius">
+</div></section>
+<section id="settings" hidden>
+<div class="row"><h1>Aparelho</h1><button id="back">Voltar</button></div>
+<select id="device" aria-label="Aparelho"></select>
+<div class="row"><button id="refresh">Atualizar</button><button id="exit">Sair da conta</button></div>
+</section>
+<div id="note" role="status"></div>
+</main>
+<script>
+const demo=false, $=id=>document.getElementById(id), dial=$('dial')
+let state={}, busy=false, timer
+const low=()=>state.minTargetTemperature??16, high=()=>state.maxTargetTemperature??30
+function show(id){
+ for(const k of ['account','panel','settings'])$(k).hidden=k!==id
+ message('')
+}
+function message(text){
+ clearTimeout(timer);$('note').textContent=text
+ if(text&&!busy)timer=setTimeout(()=>message(''),6500)
+}
+$('note').onclick=()=>message('')
+function render(n=state.targetTemperature){
+ const on=state.power==='POWER_ON', valid=on&&Number.isFinite(n)
+ $('name').textContent=$('device').selectedOptions[0]?.text||'Ar-condicionado'
+ $('room').textContent=state.currentTemperature!=null?'Ambiente · '+state.currentTemperature+' °C':'Ambiente indisponível'
+ $('value').textContent=valid?String(n).replace('.',',')+'°':'—'
+ $('value').classList.toggle('small',!Number.isInteger(n))
+ $('caption').textContent=on?'Ajuste':state.power==='POWER_OFF'?'Desligado':'Sem leitura'
+ $('arc').style.strokeDasharray=Math.max(0,Math.min(1,(n-low())/(high()-low()||1)))*231+' 308'
+ $('arc').style.opacity=valid?1:0
+ $('power').setAttribute('aria-pressed',on)
+ $('power').disabled=busy||!state.power
+ dial.min=low();dial.max=high();dial.value=valid?n:low()
+ dial.style.setProperty('--progress', (valid?100*(n-low())/(high()-low()||1):0)+'%')
+ dial.disabled=busy||!valid
+ $('minus').disabled=dial.disabled||n<=low()
+ $('plus').disabled=dial.disabled||n>=high()
+}
+function lock(b,msg=''){
+ busy=b
+ document.querySelectorAll('button,input,select').forEach(w=>w.disabled=b)
+ message(msg)
+}
+async function send(cmd=null){
+ if(busy)return
+ if(demo){if(typeof cmd==='number')state.targetTemperature=cmd;else if(cmd)state.power=cmd;render();return}
+ lock(true,cmd===null?'Consultando…':'Enviando…')
+ const result=await window.pywebview.api.control($('device').selectedIndex,cmd).catch(()=>null)
+ if(result&&!result.error)state=result
+ lock(false,result?.error||(result?'':'Sem confirmação da LG. Tente atualizar.'));render()
+}
+$('power').onclick=()=>send(state.power==='POWER_ON'?'POWER_OFF':'POWER_ON')
+$('minus').onclick=()=>send(Math.max(low(),state.targetTemperature-1))
+$('plus').onclick=()=>send(Math.min(high(),state.targetTemperature+1))
+dial.oninput=()=>render(+dial.value)
+dial.onchange=()=>send(+dial.value)
+$('more').onclick=()=>show('settings')
+$('back').onclick=()=>show('panel')
+$('refresh').onclick=()=>{show('panel');send()}
+$('device').onchange=()=>{show('panel');state={};render();send()}
+$('exit').onclick=async()=>{await window.pywebview.api.logout();show('account');$('device').replaceChildren();state={};lock(false)}
+$('portal').onclick=()=>window.pywebview.api.portal()
+$('token').onkeydown=e=>{if(e.key==='Enter')$('login').click()}
+$('login').onclick=async()=>{
+ if(!$('token').value.trim())return message('Cole o token pessoal da LG.')
+ lock(true,'Buscando aparelhos…')
+ const names=await window.pywebview.api.connect($('token').value).catch(()=>null)
+ $('token').value=''
+ if(names?.error)return lock(false,names.error)
+ if(!names?.length)return lock(false,names?'Nenhum ar-condicionado encontrado.':'APP 03 · Feche e reabra o Brisa.')
+ $('device').replaceChildren(...names.map(name=>new Option(name,name)))
+ show('panel');state={};render();lock(false);send()
+}
+if(demo){
+ document.body.className='demo';$('device').add(new Option('Ar-condicionado'));$('exit').hidden=true
+ state={power:'POWER_ON',currentTemperature:27,targetTemperature:18};show('panel');render()
+}else{show('account');window.addEventListener('pywebviewready',()=>{$('login').disabled=false})}
+</script></html>
