@@ -1,13 +1,13 @@
-Brisa para Mac | LG ThinQ Brasil
+Brisa Hub • Mac • 1.5.1
 
-1. Instale o Python 3.12 para macOS de https://www.python.org/downloads/macos/ com o instalador padrão.
-2. Abra o Terminal, digite bash seguido de um espaço, arraste Instalar.command para a janela e pressione Return. A instalação baixa dependências do PyPI e gera o aplicativo localmente. Se o macOS solicitar ferramentas de linha de comando, instale-as e repita.
-3. Na pasta dist que se abrirá, arraste Brisa.app para Aplicativos. Abra o app.
-4. Use o botão para abrir o portal LG e entre com a mesma conta do ThinQ. Gere um token pessoal com acesso à lista, ao estado e ao controle dos aparelhos. Cole no Brisa e clique em Buscar aparelhos. Guarde o token em um gerenciador de senhas para as próximas sessões. Para revogar o acesso, use o portal LG.
-5. Selecione o aparelho. O número maior é o ajuste. O app consulta o estado após cada comando. Se houver atraso, use Atualizar antes de tentar novamente.
+Instalação
+Encerre o Brisa pelo clique direito no floco. Com o Python 3.12 do python.org instalado, abra o Terminal, digite bash seguido de um espaço, arraste Instalar.command para a janela e pressione Return. Aguarde a pasta dist abrir. Teste o novo Brisa.app antes de substituir a versão anterior em Aplicativos. Se já usa o Brisa, pode usar o mesmo token LG ThinQ Brasil na tela de conexão.
 
-Requer internet. Use − e + ou arraste a barra de temperatura. Em ••• você pode trocar de aparelho, atualizar ou sair da conta. A LG determina a compatibilidade de cada modelo. O ajuste requer temperatura única em Celsius com o aparelho ligado. Sem limites informados, o app oferece de 16 a 30 °C. O app não guarda o token em arquivo. Sair da conta limpa o campo, sem revogar o token.
+O floco na barra de menus mostra ou esconde a barra lateral. Passe o cursor sobre os três ícones para expandir a lista para a esquerda. Clique em um aplicativo para ver os controles e novamente para voltar à lista. Com os controles abertos, passe o mouse sobre outro ícone para trocar de cartão. O alfinete mantém o painel aberto. Afaste o cursor para recolher ou pressione Esc.
 
-Barra de menus • v1.4.0
-Clique com o botão direito no floco da versão anterior e escolha Encerrar Brisa antes de abrir esta versão. Ao instalar, substitua o Brisa anterior em Aplicativos. O floco de neve aparece enquanto o Brisa estiver rodando. Clique nele para mostrar ou ocultar o painel. Clique fora para ocultar o painel sem sair da conta. Para voltar após gerar o token, clique no floco. Para encerrar, clique com o botão direito no floco e escolha Encerrar Brisa. Ao encerrar, a sessão termina.
-Para iniciar junto com o Mac, acesse Ajustes do Sistema > Geral > Itens de Início e Extensões > Abrir ao Iniciar a Sessão. Clique em + e escolha Brisa em Aplicativos. A sessão da LG precisa ser iniciada novamente após reiniciar.
+O anel lilás mostra o ajuste do ar dentro da faixa de temperatura. Use ••• para escolher o aparelho, atualizar ou sair da conta. A leitura é consultada quando você conecta, troca de aparelho, atualiza ou envia um comando. O token fica na sessão.
+O anel rosa mostra o tempo restante. Alterne entre 25, 50 e 5 minutos. Trocar a duração reinicia o contador.
+O anel verde mostra a carga da bateria do Mac e atualiza a cada minuto. Macs sem bateria podem mostrar um traço.
+Na engrenagem, escolha um aplicativo .app instalado no Mac para substituir Foco ou Bateria. Restaurar recupera o cartão original. Os atalhos abrem o aplicativo escolhido. Cada cartão com dados e controles próprios requer uma integração no código.
+
+O Brisa busca atualizações pelo Sparkle. Clique com o botão direito no floco e escolha “Buscar atualizações…”. O macOS pode restringir aplicativos sem notarização.

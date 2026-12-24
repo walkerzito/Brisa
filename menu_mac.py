@@ -41,53 +41,69 @@ class BrisaMenuController(AK.NSObject):
         quit_item = self.menu.addItemWithTitle_action_keyEquivalent_("Encerrar Brisa", "quitBrisa:", "")
         quit_item.setTarget_(self)
         self.app.setActivationPolicy_(AK.NSApplicationActivationPolicyAccessory)
-        # Keep the original WKWebView and its LG session alive between clicks.
-        self.view = self.host.contentView()
-        self.host.setContentView_(AK.NSView.alloc().initWithFrame_(self.view.frame()))
-        size = (320, 160)
-        rect = ((0, 0), size)
-        self.view.setFrame_(rect)
-        self.view.setAutoresizingMask_(AK.NSViewWidthSizable | AK.NSViewHeightSizable)
-        material = AK.NSVisualEffectView.alloc().initWithFrame_(rect)
-        material.setMaterial_(AK.NSVisualEffectMaterialPopover)
-        material.setBlendingMode_(AK.NSVisualEffectBlendingModeBehindWindow)
-        material.setState_(AK.NSVisualEffectStateActive)
-        material.addSubview_(self.view)
-        self.controller = AK.NSViewController.alloc().init()
-        self.controller.setView_(material)
-        self.popover = AK.NSPopover.alloc().init()
-        self.popover.setContentViewController_(self.controller)
-        self.popover.setContentSize_(size)
-        self.popover.setBehavior_(AK.NSPopoverBehaviorTransient)
-        self.popover.setAppearance_(AK.NSAppearance.appearanceNamed_(AK.NSAppearanceNameDarkAqua))
-        self.popover.setDelegate_(self)
+        self.host.setStyleMask_(AK.NSWindowStyleMaskBorderless)
+        self.host.setOpaque_(False)
+        self.host.setBackgroundColor_(AK.NSColor.clearColor())
+        self.host.setHasShadow_(False)
+        self.host.setLevel_(AK.NSFloatingWindowLevel)
+        self.host.setCollectionBehavior_(AK.NSWindowCollectionBehaviorCanJoinAllSpaces |
+                                         AK.NSWindowCollectionBehaviorFullScreenAuxiliary)
+        self.host.setMovable_(False)
+        self.stage = 0
+        self.over = None
+        views = [self.host.contentView()]
+        self.browser = None
+        while views:
+            view = views.pop()
+            if hasattr(view, "evaluateJavaScript_completionHandler_"):
+                self.browser = view
+                break
+            views.extend(view.subviews())
         self.show_panel()
+        self.timer = NS.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
+            0.04, self, "trackPointer:", None, True)
 
     @objc.python_method
     def show_panel(self):
-        button = self.item.button()
-        self.app.activateIgnoringOtherApps_(True)
-        self.popover.showRelativeToRect_ofView_preferredEdge_(button.bounds(), button, NS.NSMinYEdge)
-        button.highlight_(True)
-        if self.view.window():
-            self.view.window().makeKeyWindow()
+        screen = self.item.button().window().screen() or AK.NSScreen.mainScreen()
+        frame = screen.visibleFrame()
+        x = frame.origin.x + frame.size.width - 360
+        y = frame.origin.y + (frame.size.height - 490) / 2
+        self.host.setFrame_display_(((x, y), (360, 490)), True)
+        self.host.setIgnoresMouseEvents_(False)
+        self.host.makeKeyAndOrderFront_(None)
 
-    def popoverDidClose_(self, notification):
-        self.item.button().highlight_(False)
+    @objc.typedSelector(b'v@:@')
+    def trackPointer_(self, timer):
+        if not self.host.isVisible() or AK.NSEvent.pressedMouseButtons():
+            return
+        point = self.host.mouseLocationOutsideOfEventStream()
+        y = 490 - point.y
+        width, height = [(56, 150), (248, 300), (359, 370)][self.stage]
+        inside = (360-width <= point.x <= 360 and abs(y-226) <= height/2)
+        if self.stage:
+            inside |= (point.x-317)**2 + (y-266-height/2)**2 <= 26**2
+        if self.over != inside and self.browser is not None:
+            self.over = inside
+            script = "window.hubHover && window.hubHover(" + ("true" if inside else "false") + ")"
+            self.browser.evaluateJavaScript_completionHandler_(script, None)
+        if bool(self.host.ignoresMouseEvents()) == inside:
+            self.host.setIgnoresMouseEvents_(not inside)
 
     @objc.IBAction
     def toggleBrisa_(self, sender):
         event = self.app.currentEvent()
         if event and (event.type() == AK.NSRightMouseUp or event.modifierFlags() & AK.NSControlKeyMask):
             self.menu.popUpMenuPositioningItem_atLocation_inView_(None, (0, 0), sender)
-        elif self.popover.isShown():
+        elif self.host.isVisible():
             self.hideBrisa_(sender)
         else:
             self.show_panel()
 
     @objc.IBAction
     def hideBrisa_(self, sender):
-        self.popover.performClose_(sender)
+        self.over = None
+        self.host.orderOut_(None)
 
     @objc.IBAction
     def quitBrisa_(self, sender):

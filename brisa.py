@@ -1,3 +1,4 @@
+import re, subprocess
 import asyncio, uuid, webbrowser, ssl, base64
 from pathlib import Path
 
@@ -76,6 +77,95 @@ class Bridge:
         self._token = ""
         self._devices = []
 
+    def card(self, top):
+        import menu_mac
+        if menu_mac._controller and top in (0, 1, 2):
+            menu_mac._controller.stage = top
+
+    def battery(self):
+        result = subprocess.run(["/usr/bin/pmset", "-g", "batt"], capture_output=True, text=True, timeout=4)
+        match = re.search(r"(\d+)%", result.stdout)
+        return {"level": int(match[1]) if match else None, "ac": "AC Power" in result.stdout}
+
+    def _default(self):
+        import Foundation
+        return Foundation.NSUserDefaults.standardUserDefaults()
+
+    def shortcuts(self):
+        settings = self._default()
+        return [Path(p).stem if (p := settings.stringForKey_("BrisaSlot"+str(i))) else "" for i in (1,2)]
+
+    def shortcut_icon(self, index):
+        if index not in (1, 2):
+            return ""
+        path = self._default().stringForKey_("BrisaSlot"+str(index))
+        if not path or not path.lower().endswith(".app"):
+            return ""
+        from PyObjCTools import AppHelper
+        from threading import Event
+        done = Event()
+        result = []
+        def read_icon():
+            import AppKit as AK
+            try:
+                icon = AK.NSWorkspace.sharedWorkspace().iconForFile_(path).copy()
+                icon.setSize_((64, 64))
+                image = AK.NSImage.alloc().initWithSize_((64, 64))
+                image.lockFocus()
+                try:
+                    icon.drawAtPoint_fromRect_operation_fraction_(
+                        (0, 0), AK.NSZeroRect, AK.NSCompositingOperationSourceOver, 1.0)
+                finally:
+                    image.unlockFocus()
+                bitmap = AK.NSBitmapImageRep.imageRepWithData_(image.TIFFRepresentation())
+                png = bitmap.representationUsingType_properties_(AK.NSBitmapImageFileTypePNG, {})
+                result.append(base64.b64encode(bytes(png)).decode("ascii"))
+            except Exception:
+                pass  # Keep the shortcut glyph if the system icon is unavailable.
+            finally:
+                done.set()
+        AppHelper.callAfter(read_icon)
+        done.wait(3)
+        return result[0] if result else ""
+
+    def choose(self, index):
+        if index not in (1,2):
+            return
+        from PyObjCTools import AppHelper
+        from threading import Event
+        done = Event()
+        def pick():
+            import AppKit as AK
+            try:
+                panel = AK.NSOpenPanel.openPanel()
+                panel.setDirectoryURL_(AK.NSURL.fileURLWithPath_("/Applications"))
+                panel.setAllowedFileTypes_(["app"])
+                panel.setCanChooseDirectories_(False)
+                panel.setAllowsMultipleSelection_(False)
+                panel.setLevel_(AK.NSFloatingWindowLevel + 1)
+                AK.NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+                if panel.runModal() == AK.NSModalResponseOK:
+                    path = str(panel.URL().path())
+                    if path.lower().endswith(".app"):
+                        self._default().setObject_forKey_(path, "BrisaSlot"+str(index))
+            finally:
+                done.set()
+        AppHelper.callAfter(pick)
+        done.wait()
+        return self.shortcuts()
+
+    def reset_slot(self, index):
+        if index in (1,2):
+            self._default().removeObjectForKey_("BrisaSlot"+str(index))
+        return self.shortcuts()
+
+    def launch(self, index):
+        if index in (1,2):
+            path = self._default().stringForKey_("BrisaSlot"+str(index))
+            if path and path.lower().endswith(".app") and Path(path).is_dir():
+                return subprocess.run(["/usr/bin/open", str(path)], timeout=6).returncode == 0
+        return False
+
     def portal(self):
         webbrowser.open("https://connect-pat.lgthinq.com/")
 
@@ -120,6 +210,6 @@ def page(demo=False):
 if __name__ == "__main__":
     import webview
     from menu_mac import start_menu
-    window = webview.create_window("Brisa", html=page(), js_api=Bridge(), width=320, height=160, hidden=True, transparent=True,
-                          min_size=(320,160), resizable=False, background_color="#252525")
+    window = webview.create_window("Brisa", html=page(), js_api=Bridge(), width=360, height=490, frameless=True, easy_drag=False, hidden=True, transparent=True,
+                          min_size=(360,490), resizable=False, background_color="#252525")
     webview.start(start_menu, (window,), private_mode=True)

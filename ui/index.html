@@ -1,72 +1,254 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Brisa</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brisa · Hub para Mac</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#fff;font:13px -apple-system,BlinkMacSystemFont,Arial,sans-serif;color-scheme:dark;user-select:none}
-main{width:320px;height:160px;padding:14px;background:linear-gradient(125deg,#25295947,#191b3938);position:relative}
-[hidden]{display:none!important}button,input,select{color:inherit;background:#ffffff18;border:0;border-radius:8px;font:inherit;min-width:0;height:30px;padding:0 9px}
-button{cursor:pointer}button:hover{background:#ffffff33}button:active{transform:scale(.95)}button:disabled{opacity:.45;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #79bdff}
-h1{font-size:15px;line-height:20px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.25px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
-#panel{display:grid;grid-template-columns:110px 1fr;gap:15px;align-items:center;height:100%}
-#meter{height:110px;position:relative;text-align:center;font-variant-numeric:tabular-nums}
-#meter svg{width:100%;transform:rotate(135deg);fill:none;stroke:#ffffff25;stroke-width:8;stroke-linecap:round}
-#arc{stroke:#fbff38;transition:stroke-dasharray .15s}
-#value{position:absolute;top:32px;left:0;width:100%;font-weight:500;font-size:38px;letter-spacing:-1.7px}
-#value.small{font-size:30px;top:37px}
-#caption{position:absolute;bottom:10px;width:100%;font-size:11px;color:#ffffffb8}
-#controls{min-width:0}
-#room{color:#ffffffbd;font-size:12px;margin-top:1px}
-#more,#back{height:22px;background:none;color:#fffc;padding:0 3px}
-#actions{margin:13px 0 6px}
-#actions button{border-radius:50%;width:34px;height:34px;padding:0;display:grid;place-items:center;font-size:23px;font-weight:400}
-#power[aria-pressed=true]{background:#fbff38;color:#202134}
-#dial{width:100%;margin:0;height:22px;padding:0;accent-color:#fbff38;cursor:pointer;background:none}
-#account,#settings{display:grid;gap:9px}
-#account input{width:100%;user-select:text}input::placeholder{color:#ffffffb8}
-#login{background:#fbff38;color:#222639;font-weight:600}
-#account button,#settings button{font-size:12px}
-#note{position:absolute;inset:auto 8px 6px;z-index:3;background:#24253cfa;padding:6px 8px;border-radius:8px;font-size:11px;line-height:14px;text-align:center;cursor:pointer}
+*{box-sizing:border-box}body{margin:0;color:white;color-scheme:dark;overflow:hidden;font:14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;user-select:none}
+.demo{height:100vh;background:radial-gradient(ellipse 70% 30% at 65% 70%,#143333,transparent),linear-gradient(143deg,#08121a 10%,#10242b 32%,#407475 49%,#112f32 62%,#051315 86%);overflow:auto}
+.demo:before{content:"";position:fixed;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.76' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h260v260H0z'/%3E%3C/svg%3E");opacity:.06}
+main{position:absolute;right:0;top:0;width:360px;height:490px;--ink:#050607;--accent:#ba95ff}
+.demo main{top:max(0px,calc(50vh - 245px));filter:drop-shadow(0 10px 22px #020c1030)}
+@media(max-width:359px){.demo main{transform-origin:right center;transform:scale(.87)}}
+button,input,select{font:inherit;color:inherit;border:0;background:#242527;border-radius:12px;padding:7px 11px;min-width:0}
+button,select{cursor:pointer}button:hover{background:#343539}button:disabled{opacity:.45;cursor:default}button:active{transform:scale(.96)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}svg{display:block}button svg{margin:auto}
+main{--motion:410ms cubic-bezier(.24,.78,.24,1);--w:56px;--h:150px;--row:50px;--side:52px;--r:25px}
+main.open{--w:248px;--h:300px;--row:100px;--side:88px;--r:36px}
+main.detail{--w:359px;--h:370px;--row:109px}
+nav{position:absolute;right:0;top:226px;transform:translateY(-50%);width:var(--w);height:var(--h);background:var(--ink);border-radius:var(--r) 0 0 var(--r);transition:width var(--motion),height var(--motion),border-radius var(--motion)}
+#track{pointer-events:none;position:absolute;left:7px;right:0;top:5px;height:90px;border-radius:29px 0 0 29px;background:linear-gradient(90deg,#ffffff0a,transparent),#101114;opacity:0;transform:translateY(var(--offset,0px));transition:transform var(--motion),height var(--motion),opacity .16s}
+.open.tracking #track{opacity:1}
+.detail #track{height:142px}
+nav:before,nav:after{content:"";position:absolute;right:0;width:var(--r);height:var(--r);pointer-events:none;transition:width var(--motion),height var(--motion);background:radial-gradient(circle at top left,transparent calc(100% / 1.414 - .6px),var(--ink) calc(100% / 1.414 + .4px))}
+nav:before{bottom:calc(100% - .3px)}nav:after{top:calc(100% - .3px);transform:scaleY(-1)}
+.slot{width:100%;height:var(--row);background:none!important;padding:0;display:flex;align-items:center;justify-content:flex-end;position:relative;transition:height var(--motion);font-variant-numeric:tabular-nums}
+.slot:active{transform:none}
+.slot[aria-expanded=true]{height:152px}
+.slot svg{margin:0;flex:none;width:var(--side);height:60px;transform:scale(.65);transition:transform var(--motion),width var(--motion)}
+.open .slot svg{transform:scale(.94)}.open .slot:hover svg{transform:scale(1.04)}
+.slot .label{position:absolute;left:27px;right:88px;opacity:0;text-align:left;transform:translateX(22px);transition:opacity .12s,transform var(--motion);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:17px;font-weight:500;letter-spacing:-.35px}
+.open .slot[aria-expanded=false] .label{opacity:1;transform:none;transition:opacity .19s .08s,transform var(--motion)}
+.label span{display:block;color:#b4b5bb;margin-top:5px;font-size:14px;font-weight:400;letter-spacing:0}
+.slot:hover .label,.slot:hover span{color:var(--color)}
+.slot+.slot:before{content:"";position:absolute;top:0;left:27px;right:25px;height:1px;background:#ffffff16;opacity:0;transition:opacity .2s}
+.open .slot+.slot:before{opacity:1}
+.slot[aria-expanded=true] .center{fill:#19171e}
+.ring{transition:stroke-dasharray .3s;transform-origin:center;transform:rotate(-90deg)}
+#gear{position:absolute;top:calc(226px + var(--h)/2 + 15px);right:18px;width:50px;height:50px;background:var(--ink);border-radius:50%;opacity:0;visibility:hidden;transform:scale(.5);transition:top var(--motion),transform var(--motion),opacity .15s,visibility .15s}
+.open #gear{opacity:1;visibility:visible;transform:none}
+#gear:hover{color:#c5a3ff}
+@media(prefers-reduced-motion:reduce){nav:before,nav:after{transition:none}}
+article{position:absolute;background:transparent;width:269px;left:1px;height:152px;border-radius:30px 0 0 30px;padding:19px 14px 16px 23px}
+article.move{animation:enter .32s cubic-bezier(.2,.74,.25,1)}
+@keyframes enter{from{transform:translate(18px,var(--travel,0px));opacity:0}25%{opacity:0}}
+.ghost{pointer-events:none;animation:fade .15s ease-out forwards}
+@keyframes fade{to{opacity:0;transform:translateX(12px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:7px}
+header{margin-bottom:9px;height:22px}
+h1{font-size:16px;font-weight:500;margin:0;letter-spacing:-.25px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;flex:1}
+#pin,#more,#back{padding:3px;background:none;color:#a9abad;font-size:12px}
+#pin[aria-pressed=true],#more:hover,#pin:hover{color:var(--accent)}
+#pin[aria-pressed=true] svg{fill:currentColor}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px}
+strong{font-weight:400;font-size:27px;line-height:29px;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+small{display:block;color:#b4b5bb;font-size:12px;margin-top:3px}
+.actions button{padding:0;height:29px;width:29px;flex:none;border-radius:50%;font-size:18px}
+#power[aria-pressed=true]{color:#090810;background:var(--accent)}
+#dial{width:100%;padding:0;accent-color:var(--accent);background:none;height:22px;margin:0;cursor:pointer}
+input[type=password],select{width:100%;font-size:13px;margin:3px 0 11px;user-select:text}
+.row button{font-size:12px;padding:7px 10px}
+.primary{background:var(--accent);color:#100b17;font-weight:500}.primary:hover{filter:brightness(1.12);background:var(--accent)}
+#note{position:absolute;inset:auto 8px 6px 14px;background:#24252a;padding:7px 10px;border-radius:10px;font-size:12px;line-height:15px;cursor:pointer}
 #note:empty{display:none}
-.demo{background:linear-gradient(135deg,#171663,#3134a0 65%,#585ebf);height:100vh;display:grid;place-items:center}
-.demo main{background:linear-gradient(125deg,#171858af,#16164388);border-radius:17px;box-shadow:0 12px 30px #0005,inset 0 0 0 1px #ffffff4d}
+#slots .row{margin-top:9px}.slotName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#battery strong,#focus strong{font-size:34px;line-height:39px}
+p{margin:5px 0;color:#b4b5bb;font-size:13px;line-height:18px}
+#focus .row{margin-top:12px}#launch{margin-top:16px}
 #dial{-webkit-appearance:none;appearance:none}
-#dial::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,#fbff38 var(--progress),#ffffff35 var(--progress))}
-#dial::-webkit-slider-thumb{-webkit-appearance:none;background:white;box-shadow:0 1px 4px #0004;height:12px;width:12px;border-radius:50%;margin-top:-4px}
+#dial::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(to right,var(--accent) var(--progress),#38383c var(--progress))}
+#dial::-webkit-slider-thumb{-webkit-appearance:none;background:white;width:12px;height:12px;margin-top:-4px;border-radius:50%}
 #dial:disabled{opacity:.45}
 </style>
 <main>
+<nav aria-label="Aplicativos"><div id="track"></div></nav>
+<button id="gear" aria-label="Ajustes do hub" title="Ajustes do hub"><svg width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"><path d="M10 2h4l.9 2.7 2 .9 2.6-1.1 2 3.5-2.1 2.1v3.8l2.1 2.1-2 3.5-2.6-1.1-2 .9L14 22h-4l-.9-2.7-2-.9-2.6 1.1-2-3.5 2.1-2.1v-3.8L2.5 8l2-3.5 2.6 1.1 2-.9Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
+<article id="card" hidden>
+<header><h1 id="name">Brisa</h1><button id="more" aria-label="Opções do aparelho">•••</button><button id="pin" aria-label="Fixar cartão" title="Fixar cartão" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"><path d="M6 3h12v3l-2 1v6l3 2v2H5v-2l3-2V7L6 6Z M12 17v6"/></svg></button></header>
 <section id="account" hidden>
-<div class="row"><h1>Brisa</h1><span>LG ThinQ · Brasil</span></div>
-<input id="token" type="password" autocomplete="off" aria-label="Token pessoal da LG" placeholder="Cole seu token pessoal">
-<div class="row"><button id="portal">Gerar token na LG ↗</button><button id="login" disabled>Buscar aparelhos</button></div>
-</section>
+<input id="token" type="password" placeholder="Token do LG ThinQ Brasil" aria-label="Token pessoal LG" autocomplete="off">
+<div class="row"><button id="portal">Gerar token ↗</button><button id="login" class="primary" disabled>Conectar</button></div></section>
 <section id="panel" hidden>
-<div id="meter"><svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="49" stroke-dasharray="231 308"/><circle id="arc" cx="55" cy="55" r="49"/></svg><div id="value"></div><div id="caption"></div></div>
-<div id="controls">
-<div class="row"><h1 id="name">Ar-condicionado</h1><button id="more" aria-label="Opções" title="Opções">•••</button></div>
-<div id="room"></div>
-<div id="actions" class="row">
-<button id="minus" aria-label="Diminuir temperatura">−</button>
-<button id="power" aria-label="Ligar ou desligar"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 1V10 M4 4.5A8.5 8.5 0 1 0 16 4.5"/></svg></button>
-<button id="plus" aria-label="Aumentar temperatura">+</button>
-</div>
-<input id="dial" type="range" aria-label="Temperatura em graus Celsius">
-</div></section>
-<section id="settings" hidden>
-<div class="row"><h1>Aparelho</h1><button id="back">Voltar</button></div>
-<select id="device" aria-label="Aparelho"></select>
-<div class="row"><button id="refresh">Atualizar</button><button id="exit">Sair da conta</button></div>
-</section>
-<div id="note" role="status"></div>
-</main>
+<div class="stats"><div><strong id="value"></strong><small>Ajuste</small></div><div><strong id="room"></strong><small>Ambiente</small></div></div>
+<div class="actions"><button id="minus" aria-label="Diminuir temperatura">−</button><input id="dial" type="range" aria-label="Temperatura em graus Celsius"><button id="plus" aria-label="Aumentar temperatura">+</button>
+<button id="power" aria-label="Ligar ou desligar"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 1V10 M4 4.5A8.5 8.5 0 1 0 16 4.5"/></svg></button></div></section>
+<section id="settings" hidden><select id="device" aria-label="Aparelho"></select><div class="row"><button id="back">Voltar</button><button id="refresh">Atualizar</button><button id="exit">Sair</button></div></section>
+<section id="focus" hidden><strong id="clock">25:00</strong><div class="row"><button id="run" class="primary">Iniciar</button><button id="reset">Reiniciar</button><button id="length">25 min</button></div></section>
+<section id="battery" hidden><strong id="percent">—</strong><p id="source"></p></section>
+<section id="slots" hidden></section>
+<section id="shortcut" hidden><p>Atalho do Mac</p><button class="primary" id="launch">Abrir aplicativo ↗</button></section>
+<div id="note" role="status"></div></article></main>
 <script>
 const demo=false, $=id=>document.getElementById(id), dial=$('dial')
-let state={}, busy=false, timer
-const low=()=>state.minTargetTemperature??16, high=()=>state.maxTargetTemperature??30
+const icons=[
+ '<path d="M12 1v22M2.5 6.5l19 11m-19 0 19-11M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/>',
+ Array.from({length:12},(_,k)=>'<path d="M12 2v7" transform="rotate('+k*30+' 12 12)"/>').join(''),
+ '<rect x="2" y="6" width="18" height="12" rx="3"/><path d="M23 10v4M12 8l-3 5h4l-1 3 4-5h-4Z"/>',
+ '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 16l8-8m-7 0h7v7"/>']
+const apps=[
+ {name:'Brisa',color:'#bc93ff',panel:'panel'},
+ {name:'Foco',color:'#ff6b83',panel:'focus'},
+ {name:'Bateria',color:'#4ee8c2',panel:'battery'}]
+let current=-1,pinned=false,shortcuts=['',''],leaveTimer,ready=demo,mode='account',state={},busy=false,timer
+const api=()=>window.pywebview.api
+const slots=apps.map((app,i)=>{
+ let b=document.createElement('button')
+ b.className='slot';b.id='slot'+i
+ b.style.setProperty("--color",app.color)
+ b.innerHTML='<div class="label"><b style="font-weight:inherit"></b><span></span></div><svg width="60" height="60" viewBox="0 0 60 60"><circle class="center" cx="30" cy="30" r="26" fill="#08090b" stroke="#2b2c2f" stroke-width="5"/><circle class="ring" cx="30" cy="30" r="26" pathLength="100" stroke="'+app.color+'" stroke-width="4" stroke-linecap="round" fill="none"/><g transform="translate(15 15) scale(1.25)" stroke="white" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></g></svg>'
+ document.querySelector('nav').append(b)
+ b.onclick=()=>{if(current===i)closeCard();else openCard(i)}
+ return b
+})
+function status(i,text,level){
+ const b=slots[i],custom=shortcuts[i-1]
+ b.querySelector('span').textContent=custom?'Abrir aplicativo ↗':text
+ b.querySelector('.ring').style.strokeDasharray=(custom?100:Math.max(.01,Math.min(100,level)))+' 101'
+}
+function iconsUpdate(){
+ slots.forEach((b,i)=>{
+ const label=shortcuts[i-1]||apps[i].name
+ b.setAttribute('aria-label',label);b.querySelector('b').textContent=label
+ const glyph=b.querySelector('g')
+ glyph.innerHTML=icons[shortcuts[i-1]?3:i]
+ if(shortcuts[i-1]&&!demo)api().shortcut_icon(i).then(png=>{
+  if(!png||shortcuts[i-1]!==label)return
+  const icon=document.createElementNS('http://www.w3.org/2000/svg','image')
+  for(const [key,value] of Object.entries({x:-3,y:-3,width:30,height:30,href:'data:image/png;base64,'+png}))icon.setAttribute(key,value)
+  glyph.replaceChildren(icon)
+ }).catch(()=>{})
+ })
+}
 function show(id){
- for(const k of ['account','panel','settings'])$(k).hidden=k!==id
+ if(['panel','account','settings'].includes(id))mode=id
+ if(current>0&&mode===id)return
+ document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==id)
+ $('more').hidden=id!=='panel'
+ $('name').textContent=id==='slots'?'Ajustes do hub':id==='settings'?'Aparelho':id==='panel'?($('device').selectedOptions[0]?.text||'Brisa'):id==='shortcut'?shortcuts[current-1]:apps[current]?.name||'Brisa'
  message('')
 }
+function pin(value){pinned=value;$('pin').setAttribute('aria-pressed',value);$('pin').title=value?'Desafixar cartão':'Fixar cartão'}
+const hub=document.querySelector('main'),nav=document.querySelector('nav')
+let inside=false,switchTimer
+function highlight(i){
+ hub.classList.toggle('tracking',i>=0)
+ if(i>=0)$('track').style.setProperty('--offset',Math.min(2,i)*(current>=0?109:100)+'px')
+}
+slots.forEach((button,i)=>{
+ button.onpointerenter=e=>{
+  if(e.pointerType==='touch')return
+  clearTimeout(switchTimer)
+  if(current<0)highlight(i)
+  else if(current!==i&&current!==3&&!pinned){
+   switchTimer=setTimeout(()=>{
+    if(button.matches(':hover')&&!pinned&&current>=0&&current<3&&document.activeElement!==$('token'))openCard(i)
+   },115)
+  }
+ }
+ button.onpointerleave=()=>clearTimeout(switchTimer)
+})
+function fadeCard(){
+ const card=$('card')
+ if(card.hidden||!$('account').hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const ghost=card.cloneNode(true)
+ ghost.className='ghost';ghost.inert=true;ghost.setAttribute('aria-hidden','true')
+ ghost.querySelectorAll('[hidden]').forEach(el=>el.remove())
+ const host=document.createElement('div')
+ host.style.setProperty('--accent',hub.style.getPropertyValue('--accent'))
+ host.attachShadow({mode:'closed'}).append(document.querySelector('style').cloneNode(true),ghost)
+ hub.append(host);setTimeout(()=>host.remove(),165)
+}
+function syncPanel(){
+ const detail=current>=0
+ hub.classList.toggle('detail',detail)
+ slots.forEach((b,j)=>b.setAttribute('aria-expanded',j===(current===3?2:current)))
+ if(!demo&&ready)api().card(detail?2:hub.classList.contains('open')?1:0)
+}
+function expand(){
+ clearTimeout(leaveTimer)
+ if(!hub.classList.contains('open')){hub.classList.add('open');syncPanel()}
+}
+function closeCard(collapse=false){
+ if(busy)return
+ clearTimeout(switchTimer);highlight(-1);current=-1;pin(false);$('card').hidden=true
+ if(collapse)hub.classList.remove('open')
+ syncPanel()
+}
+function openCard(i){
+ if(busy)return
+ clearTimeout(switchTimer)
+ const prev=current
+ if(prev>=0)fadeCard()
+ expand();current=i;pin(false);syncPanel();highlight(i)
+ $('card').style.setProperty('--travel',prev<0?'0px':Math.sign(prev-i)*28+'px')
+ $('card').hidden=false;$('card').style.top=(41+Math.min(i,2)*109)+'px'
+ $('card').classList.remove('move');void $('card').offsetWidth;$('card').classList.add('move')
+ hub.style.setProperty('--accent',apps[i]?.color||'#bc93ff')
+ if(i===3){preferences();show('slots')}
+ else show(i===0?mode:shortcuts[i-1]?'shortcut':apps[i].panel)
+}
+function leave(){
+ inside=false;clearTimeout(leaveTimer);if(current<0)highlight(-1)
+ leaveTimer=setTimeout(()=>{
+  if(!inside&&!pinned&&!hub.querySelector(':focus-visible')&&document.activeElement!==$('token')){
+   if(busy)leave();else closeCard(true)
+  }
+ },250)
+}
+window.hubHover=over=>{if(over){inside=true;expand()}else leave()}
+$('pin').onclick=()=>{pin(!pinned);if(!inside&&!pinned)leave()}
+$('gear').onclick=()=>current===3?closeCard():openCard(3)
+for(const el of [$('card'),$('gear'),nav]){
+ el.onpointerenter=()=>window.hubHover(true)
+ el.onpointerleave=leave
+}
+hub.onfocusin=expand
+hub.onfocusout=()=>{if(!inside)leave()}
+document.onkeydown=e=>{if(e.key==='Escape'){document.activeElement.blur();closeCard(true)}}
+function preferences(){
+ $('slots').replaceChildren()
+ for(const i of [1,2]){
+ const div=document.createElement('div');div.className='row'
+ const label=document.createElement('span');label.className='slotName';label.textContent=shortcuts[i-1]||apps[i].name
+ const b=document.createElement('button');b.textContent=shortcuts[i-1]?'Restaurar':'Trocar por app…'
+ b.onclick=async()=>{
+  pin(true);b.disabled=true
+  try{
+   if(demo)shortcuts[i-1]=shortcuts[i-1]?'':['Notas','Safari'][i-1]
+   else shortcuts=await (shortcuts[i-1]?api().reset_slot(i):api().choose(i))
+   iconsUpdate();tick();updateBattery();preferences()
+  }catch{message('Não foi possível selecionar o app.');b.disabled=false}
+ }
+ div.append(label,b);$('slots').append(div)
+ }
+}
+$('launch').onclick=async()=>{if(demo)return message('Atalho simulado nesta prévia.');if(!await api().launch(current))message('App indisponível. Escolha outro nos ajustes.')}
+let minutes=25,remaining=1500,deadline=0
+function tick(){
+ if(deadline){remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));if(!remaining)deadline=0}
+ const str=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0')
+ $('clock').textContent=str;$('run').textContent=deadline?'Pausar':remaining===minutes*60?'Iniciar':'Retomar'
+ if(!remaining)$('run').textContent='Repetir'
+ status(1,str,100*remaining/(minutes*60))
+}
+$('run').onclick=()=>{if(!remaining)remaining=minutes*60;deadline=deadline?0:Date.now()+remaining*1000;tick()}
+$('reset').onclick=()=>{deadline=0;remaining=minutes*60;tick()}
+$('length').onclick=()=>{minutes=minutes===25?50:minutes===50?5:25;$('length').textContent=minutes+' min';$('reset').click()}
+async function updateBattery(){
+ let data=demo?{level:52,ac:false}:await api().battery().catch(()=>({}))
+ const value=data.level==null?'—':data.level+'%'
+ $('percent').textContent=value;$('source').textContent=data.level==null?'Sem leitura de bateria':data.ac?'Conectado à energia':'Usando a bateria'
+ status(2,value,data.level??0)
+}
+const low=()=>state.minTargetTemperature??16, high=()=>state.maxTargetTemperature??30
 function message(text){
  clearTimeout(timer);$('note').textContent=text
  if(text&&!busy)timer=setTimeout(()=>message(''),6500)
@@ -74,13 +256,9 @@ function message(text){
 $('note').onclick=()=>message('')
 function render(n=state.targetTemperature){
  const on=state.power==='POWER_ON', valid=on&&Number.isFinite(n)
- $('name').textContent=$('device').selectedOptions[0]?.text||'Ar-condicionado'
- $('room').textContent=state.currentTemperature!=null?'Ambiente · '+state.currentTemperature+' °C':'Ambiente indisponível'
+ $('room').textContent=state.currentTemperature!=null?state.currentTemperature+'°':'—'
  $('value').textContent=valid?String(n).replace('.',',')+'°':'—'
- $('value').classList.toggle('small',!Number.isInteger(n))
- $('caption').textContent=on?'Ajuste':state.power==='POWER_OFF'?'Desligado':'Sem leitura'
- $('arc').style.strokeDasharray=Math.max(0,Math.min(1,(n-low())/(high()-low()||1)))*231+' 308'
- $('arc').style.opacity=valid?1:0
+ status(0,valid?n+'°':state.power==='POWER_OFF'?'Desligado':'Conectar ao ThinQ',valid?100*(n-low())/(high()-low()||1):0)
  $('power').setAttribute('aria-pressed',on)
  $('power').disabled=busy||!state.power
  dial.min=low();dial.max=high();dial.value=valid?n:low()
@@ -91,7 +269,7 @@ function render(n=state.targetTemperature){
 }
 function lock(b,msg=''){
  busy=b
- document.querySelectorAll('button,input,select').forEach(w=>w.disabled=b)
+ document.querySelectorAll('#account button,#account input,#panel button,#settings button,#settings select').forEach(w=>w.disabled=b)
  message(msg)
 }
 async function send(cmd=null){
@@ -111,7 +289,7 @@ $('more').onclick=()=>show('settings')
 $('back').onclick=()=>show('panel')
 $('refresh').onclick=()=>{show('panel');send()}
 $('device').onchange=()=>{show('panel');state={};render();send()}
-$('exit').onclick=async()=>{await window.pywebview.api.logout();show('account');$('device').replaceChildren();state={};lock(false)}
+$('exit').onclick=async()=>{await window.pywebview.api.logout();show('account');$('device').replaceChildren();state={};lock(false);render()}
 $('portal').onclick=()=>window.pywebview.api.portal()
 $('token').onkeydown=e=>{if(e.key==='Enter')$('login').click()}
 $('login').onclick=async()=>{
@@ -124,8 +302,21 @@ $('login').onclick=async()=>{
  $('device').replaceChildren(...names.map(name=>new Option(name,name)))
  show('panel');state={};render();lock(false);send()
 }
+
+function begin(){
+ ready=true;iconsUpdate();tick();render();syncPanel();updateBattery()
+ setInterval(tick,1000);setInterval(updateBattery,60000)
+}
 if(demo){
- document.body.className='demo';$('device').add(new Option('Ar-condicionado'));$('exit').hidden=true
- state={power:'POWER_ON',currentTemperature:27,targetTemperature:18};show('panel');render()
-}else{show('account');window.addEventListener('pywebviewready',()=>{$('login').disabled=false})}
+ document.body.className='demo'
+ $('device').add(new Option('Brisa · Escritório'));$('exit').hidden=true
+ state={power:'POWER_ON',currentTemperature:26,targetTemperature:22}
+ mode='panel';remaining=1095;begin()
+}else{
+ window.addEventListener('pywebviewready',async()=>{
+  $('login').disabled=false
+  shortcuts=await api().shortcuts().catch(()=>['',''])
+  begin()
+ })
+}
 </script></html>
